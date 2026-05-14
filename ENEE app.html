@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EcoSense — Smart Environmental Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #f5f2eb;
+  --bg2: #ede9df;
+  --bg3: #e4dfd3;
+  --card: #faf8f3;
+  --border: rgba(120,110,90,0.15);
+  --text: #2d2a22;
+  --text2: #7a7060;
+  --text3: #a89f8c;
+  --green: #6b9e78;
+  --green-light: #e8f2ea;
+  --blue: #6a8faf;
+  --blue-light: #e6eef5;
+  --amber: #c9924a;
+  --amber-light: #faf0e0;
+  --red: #c96a6a;
+  --red-light: #faeaea;
+  --teal: #5a9e9a;
+  --teal-light: #e4f2f1;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 2px 16px rgba(60,50,30,0.07);
+  --font-display: 'DM Serif Display', serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #1a1814;
+  --bg2: #232018;
+  --bg3: #2a261e;
+  --card: #1f1d17;
+  --border: rgba(200,190,160,0.1);
+  --text: #ede9df;
+  --text2: #a89f8c;
+  --text3: #6e6655;
+  --green: #7ab888;
+  --green-light: #1a2e1e;
+  --blue: #7aaac8;
+  --blue-light: #192230;
+  --amber: #d4a660;
+  --amber-light: #2a2010;
+  --red: #d47a7a;
+  --red-light: #2a1818;
+  --teal: #6ab4af;
+  --teal-light: #192a28;
+  --shadow: 0 2px 16px rgba(0,0,0,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;transition:background 0.3s,color 0.3s;}
+a{color:inherit;text-decoration:none;}
+
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:1.2rem 2rem;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;backdrop-filter:blur(8px);}
+.logo{font-family:var(--font-display);font-size:1.5rem;color:var(--green);display:flex;align-items:center;gap:8px;}
+.logo span{font-size:1.1rem;}
+.nav-right{display:flex;align-items:center;gap:1rem;}
+.location-badge{font-size:12px;color:var(--text2);background:var(--bg2);padding:5px 12px;border-radius:20px;border:1px solid var(--border);display:flex;align-items:center;gap:5px;}
+.theme-btn{background:var(--bg2);border:1px solid var(--border);color:var(--text2);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s;}
+.theme-btn:hover{background:var(--bg3);}
+
+/* HERO */
+.hero{text-align:center;padding:3rem 2rem 2rem;}
+.hero h1{font-family:var(--font-display);font-size:clamp(2rem,5vw,3.2rem);color:var(--text);line-height:1.2;margin-bottom:0.8rem;}
+.hero h1 em{color:var(--green);font-style:italic;}
+.hero p{color:var(--text2);font-size:1rem;max-width:500px;margin:0 auto 1.5rem;}
+.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--green);background:var(--green-light);padding:5px 14px;border-radius:20px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.5;transform:scale(1.3);}}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.5rem;padding:0 2rem 2rem;max-width:1200px;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow);transition:transform 0.2s,box-shadow 0.2s;}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(60,50,30,0.1);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;}
+.card-title{display:flex;align-items:center;gap:10px;}
+.card-icon{width:38px;height:38px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.card-title h2{font-size:15px;font-weight:500;color:var(--text);}
+.card-title p{font-size:12px;color:var(--text3);}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;}
+
+/* METRICS ROW */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.2rem;}
+.metric{background:var(--bg2);border-radius:var(--radius-sm);padding:0.8rem;text-align:center;}
+.metric-val{font-family:var(--font-display);font-size:1.6rem;color:var(--text);line-height:1;}
+.metric-unit{font-size:11px;color:var(--text3);margin-top:2px;}
+.metric-label{font-size:11px;color:var(--text2);margin-top:4px;}
+
+/* BAR METER */
+.meter-wrap{margin-bottom:1rem;}
+.meter-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:5px;}
+.meter-track{height:10px;border-radius:5px;background:var(--bg2);overflow:hidden;border:1px solid var(--border);}
+.meter-fill{height:100%;border-radius:5px;transition:width 0.3s,background 0.3s;}
+
+/* HEALTH RISK */
+.health-box{border-radius:var(--radius-sm);padding:0.9rem 1rem;display:flex;align-items:flex-start;gap:10px;margin-top:0.8rem;}
+.health-icon{font-size:20px;flex-shrink:0;margin-top:1px;}
+.health-title{font-size:13px;font-weight:500;}
+.health-desc{font-size:12px;color:var(--text2);margin-top:2px;line-height:1.5;}
+
+/* MIC BUTTON */
+.mic-btn{width:100%;padding:11px;border-radius:var(--radius-sm);border:1.5px solid var(--green);background:var(--green-light);color:var(--green);font-family:var(--font-body);font-size:14px;font-weight:500;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.mic-btn:hover{background:var(--green);color:white;}
+.mic-btn.active{background:var(--green);color:white;}
+.mic-btn.stop{background:var(--red-light);color:var(--red);border-color:var(--red);}
+.mic-btn.stop:hover{background:var(--red);color:white;}
+
+/* SPECTRUM */
+#noiseSpectrum{width:100%;height:100px;display:block;border-radius:8px;margin-bottom:1rem;}
+
+/* WEATHER CARDS */
+.weather-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.w-card{background:var(--bg2);border-radius:var(--radius-sm);padding:0.9rem;display:flex;flex-direction:column;align-items:center;text-align:center;}
+.w-card .big{font-family:var(--font-display);font-size:2rem;color:var(--text);}
+.w-card .lbl{font-size:11px;color:var(--text3);margin-top:3px;}
+.w-card .sub{font-size:12px;color:var(--text2);margin-top:4px;}
+
+/* AQI */
+.aqi-circle{width:100px;height:100px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 1rem;border:4px solid;}
+.aqi-num{font-family:var(--font-display);font-size:2rem;line-height:1;}
+.aqi-lbl{font-size:10px;margin-top:2px;}
+
+/* CHART */
+.chart-wrap{position:relative;width:100%;height:160px;margin-top:0.8rem;}
+
+/* FULL WIDTH CARD */
+.card-full{grid-column:1/-1;}
+
+/* FOOTER */
+footer{text-align:center;padding:2rem;font-size:12px;color:var(--text3);border-top:1px solid var(--border);margin-top:1rem;}
+
+/* LOADER */
+.loader{display:flex;align-items:center;justify-content:center;height:80px;color:var(--text3);font-size:13px;gap:8px;}
+.spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin 0.8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* TABS */
+.tab-row{display:flex;gap:6px;margin-bottom:1rem;}
+.tab{padding:5px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:var(--font-body);transition:all 0.2s;}
+.tab.active{background:var(--green);color:white;border-color:var(--green);}
+
+@media(max-width:600px){
+  nav{padding:1rem;}
+  .grid{padding:0 1rem 1rem;gap:1rem;}
+  .hero{padding:2rem 1rem 1.5rem;}
+  .metrics{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span>🌿</span> EcoSense</div>
+  <div class="nav-right">
+    <div class="location-badge" id="locationBadge">📍 Detecting...</div>
+    <button class="theme-btn" id="themeBtn" title="Toggle theme">🌙</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Smart <em>Environmental</em><br/>Monitoring</h1>
+  <p>Real-time noise, air quality, temperature &amp; humidity — all from your device.</p>
+  <div class="status-dot"><span class="dot"></span> Live monitoring active</div>
+</div>
+
+<div class="grid">
+
+  <!-- NOISE CARD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--teal-light);color:var(--teal);">🎙️</div>
+        <div><h2>Noise Detection</h2><p>Frequency · Wavelength · Health Risk</p></div>
+      </div>
+      <span class="badge" id="noiseBadge" style="background:var(--bg2);color:var(--text2);">Inactive</span>
+    </div>
+
+    <canvas id="noiseSpectrum" role="img" aria-label="Live noise frequency spectrum"></canvas>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-val" id="dbVal">—</div>
+        <div class="metric-unit">dB</div>
+        <div class="metric-label">Sound Level</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val" id="freqVal">—</div>
+        <div class="metric-unit">Hz</div>
+        <div class="metric-label">Frequency</div>
+      </div>
+      <div class="metric">
+        <div class="metric-val" id="waveVal">—</div>
+        <div class="metric-unit" id="waveUnit">m</div>
+        <div class="metric-label">Wavelength</div>
+      </div>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="meter-label"><span>Loudness</span><span id="dbPct">0 dB</span></div>
+      <div class="meter-track"><div class="meter-fill" id="noiseMeter" style="width:0%;background:var(--green);"></div></div>
+    </div>
+
+    <div class="health-box" id="noiseHealth" style="background:var(--bg2);">
+      <div class="health-icon">💚</div>
+      <div>
+        <div class="health-title" id="noiseHealthTitle">Start microphone to analyse</div>
+        <div class="health-desc" id="noiseHealthDesc">Press the button below to begin real-time noise detection using your device's microphone.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem;">
+      <button class="mic-btn" id="micBtn">🎙️ Start Microphone</button>
+    </div>
+  </div>
+
+  <!-- WEATHER CARD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--blue-light);color:var(--blue);">🌡️</div>
+        <div><h2>Temperature &amp; Humidity</h2><p>Real-time weather data</p></div>
+      </div>
+      <span class="badge" id="weatherBadge" style="background:var(--bg2);color:var(--text2);">Loading...</span>
+    </div>
+
+    <div id="weatherLoader" class="loader"><div class="spin"></div> Fetching weather data...</div>
+
+    <div id="weatherContent" style="display:none;">
+      <div class="weather-grid">
+        <div class="w-card" style="background:var(--amber-light);">
+          <div style="font-size:2rem;">🌡️</div>
+          <div class="big" id="tempVal">—</div>
+          <div class="lbl">°C Temperature</div>
+          <div class="sub" id="tempFeel"></div>
+        </div>
+        <div class="w-card" style="background:var(--blue-light);">
+          <div style="font-size:2rem;">💧</div>
+          <div class="big" id="humVal">—</div>
+          <div class="lbl">% Humidity</div>
+          <div class="sub" id="humDesc"></div>
+        </div>
+        <div class="w-card">
+          <div style="font-size:2rem;" id="weatherIcon">🌤️</div>
+          <div class="sub" id="weatherDesc" style="font-size:13px;color:var(--text);margin-top:4px;">—</div>
+          <div class="lbl">Condition</div>
+        </div>
+        <div class="w-card">
+          <div style="font-size:2rem;">💨</div>
+          <div class="big" id="windVal">—</div>
+          <div class="lbl">km/h Wind</div>
+          <div class="sub" id="windDir"></div>
+        </div>
+      </div>
+
+      <div class="health-box" id="weatherHealth" style="background:var(--bg2);">
+        <div class="health-icon" id="weatherHealthIcon">🌤️</div>
+        <div>
+          <div class="health-title" id="weatherHealthTitle">—</div>
+          <div class="health-desc" id="weatherHealthDesc">—</div>
+        </div>
+      </div>
+
+      <div class="tab-row" style="margin-top:1rem;margin-bottom:0.5rem;">
+        <button class="tab active" onclick="switchWeatherChart('temp')">Temperature</button>
+        <button class="tab" onclick="switchWeatherChart('humidity')">Humidity</button>
+      </div>
+      <div class="chart-wrap"><canvas id="weatherChart" role="img" aria-label="Weather trend chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- AQI CARD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--green-light);color:var(--green);">💨</div>
+        <div><h2>Air Quality Index</h2><p>Real-time AQI &amp; pollutants</p></div>
+      </div>
+      <span class="badge" id="aqiBadge" style="background:var(--bg2);color:var(--text2);">Loading...</span>
+    </div>
+
+    <div id="aqiLoader" class="loader"><div class="spin"></div> Fetching air quality...</div>
+
+    <div id="aqiContent" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <div class="aqi-circle" id="aqiCircle" style="border-color:var(--green);">
+          <div class="aqi-num" id="aqiNum">—</div>
+          <div class="aqi-lbl" id="aqiLbl">AQI</div>
+        </div>
+        <div style="flex:1;padding-left:1.2rem;">
+          <div style="font-size:18px;font-weight:500;color:var(--text);" id="aqiStatus">—</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5;" id="aqiDesc">—</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;">
+        <div class="metric"><div class="metric-val" id="pm25">—</div><div class="metric-unit">μg/m³</div><div class="metric-label">PM2.5</div></div>
+        <div class="metric"><div class="metric-val" id="pm10">—</div><div class="metric-unit">μg/m³</div><div class="metric-label">PM10</div></div>
+        <div class="metric"><div class="metric-val" id="o3Val">—</div><div class="metric-unit">μg/m³</div><div class="metric-label">Ozone (O₃)</div></div>
+        <div class="metric"><div class="metric-val" id="no2Val">—</div><div class="metric-unit">μg/m³</div><div class="metric-label">NO₂</div></div>
+      </div>
+
+      <div class="health-box" id="aqiHealth">
+        <div class="health-icon" id="aqiHealthIcon">🌿</div>
+        <div>
+          <div class="health-title" id="aqiHealthTitle">—</div>
+          <div class="health-desc" id="aqiHealthDesc">—</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap" style="margin-top:1rem;height:130px;"><canvas id="aqiChart" role="img" aria-label="AQI pollutant levels bar chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SUMMARY CARD -->
+  <div class="card card-full">
+    <div class="card-header">
+      <div class="card-title">
+        <div class="card-icon" style="background:var(--amber-light);color:var(--amber);">🌍</div>
+        <div><h2>Overall Environment Summary</h2><p>Combined health risk assessment</p></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;" id="summaryGrid">
+      <div class="health-box" style="background:var(--bg2);flex-direction:column;align-items:flex-start;">
+        <div style="font-size:13px;color:var(--text3);margin-bottom:6px;font-weight:500;">🎙️ Noise Risk</div>
+        <div style="font-size:13px;color:var(--text2);" id="sumNoise">Start microphone to assess</div>
+      </div>
+      <div class="health-box" style="background:var(--bg2);flex-direction:column;align-items:flex-start;">
+        <div style="font-size:13px;color:var(--text3);margin-bottom:6px;font-weight:500;">🌡️ Weather Risk</div>
+        <div style="font-size:13px;color:var(--text2);" id="sumWeather">Loading weather data...</div>
+      </div>
+      <div class="health-box" style="background:var(--bg2);flex-direction:column;align-items:flex-start;">
+        <div style="font-size:13px;color:var(--text3);margin-bottom:6px;font-weight:500;">💨 Air Quality Risk</div>
+        <div style="font-size:13px;color:var(--text2);" id="sumAqi">Loading AQI data...</div>
+      </div>
+      <div class="health-box" style="background:var(--green-light);flex-direction:column;align-items:flex-start;">
+        <div style="font-size:13px;color:var(--green);margin-bottom:6px;font-weight:500;">🏥 Overall Assessment</div>
+        <div style="font-size:13px;color:var(--text2);" id="sumOverall">Gathering data from all sensors...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>🌿 EcoSense — Sense your environment, live smarter &nbsp;·&nbsp; Data refreshes every 10 minutes &nbsp;·&nbsp; Weather via Open-Meteo &amp; OpenAQ</footer>
+
+<script>
+// ───── THEME ─────
+const themeBtn = document.getElementById('themeBtn');
+let dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeBtn.textContent = dark ? '☀️' : '🌙';
+}
+applyTheme();
+themeBtn.addEventListener('click', () => { dark = !dark; applyTheme(); });
+
+// ───── LOCATION ─────
+let userLat = 13.0827, userLon = 80.2707; // Chennai default
+navigator.geolocation && navigator.geolocation.getCurrentPosition(pos => {
+  userLat = pos.coords.latitude;
+  userLon = pos.coords.longitude;
+  fetchWeather(); fetchAQI();
+  fetch(`https://nominatim.openstreetmap.org/reverse?lat=${userLat}&lon=${userLon}&format=json`)
+    .then(r=>r.json()).then(d=>{
+      const city = d.address.city || d.address.town || d.address.village || 'Your Location';
+      document.getElementById('locationBadge').textContent = '📍 ' + city;
+    }).catch(()=>{});
+}, () => { fetchWeather(); fetchAQI(); });
+
+// ───── NOISE ─────
+let audioCtx, analyser, dataArr, animFrame, micRunning = false;
+const SPEED = 343;
+const specCanvas = document.getElementById('noiseSpectrum');
+const sCtx = specCanvas.getContext('2d');
+
+function noiseHealth(db) {
+  if (db < 30) return { icon:'💚', title:'Very Quiet — Safe', desc:'Ambient noise is minimal. Ideal for sleep, concentration, and overall wellbeing.', bg:'var(--green-light)', color:'var(--green)' };
+  if (db < 50) return { icon:'💛', title:'Quiet — Comfortable', desc:'Noise level is comfortable. Suitable for conversation and work without strain.', bg:'var(--amber-light)', color:'var(--amber)' };
+  if (db < 65) return { icon:'🟠', title:'Moderate — Acceptable', desc:'Some noise present. Prolonged exposure may cause mild fatigue. Consider ear protection in longer sessions.', bg:'var(--amber-light)', color:'var(--amber)' };
+  if (db < 80) return { icon:'🔴', title:'Loud — Caution', desc:'Noise levels may cause hearing fatigue over extended periods. Limit exposure or use ear protection.', bg:'var(--red-light)', color:'var(--red)' };
+  return { icon:'🚨', title:'Very Loud — Danger', desc:'Risk of hearing damage with prolonged exposure. Immediately reduce noise or use hearing protection.', bg:'var(--red-light)', color:'var(--red)' };
+}
+
+function drawSpectrum() {
+  animFrame = requestAnimationFrame(drawSpectrum);
+  analyser.getByteFrequencyData(dataArr);
+  const w = specCanvas.width, h = specCanvas.height;
+  sCtx.clearRect(0,0,w,h);
+  sCtx.fillStyle = dark ? '#2a261e' : '#f0ede5';
+  sCtx.fillRect(0,0,w,h);
+  const bw = Math.max(2, w / analyser.frequencyBinCount * 3);
+  let x=0, maxV=0, maxB=0;
+  for(let i=0;i<analyser.frequencyBinCount;i++){if(dataArr[i]>maxV){maxV=dataArr[i];maxB=i;}}
+  for(let i=0;i<analyser.frequencyBinCount;i++){
+    const v=dataArr[i]/255, bh=v*h;
+    const hz=(i*audioCtx.sampleRate)/analyser.fftSize;
+    sCtx.fillStyle = hz<250 ? '#6b9e78' : hz<4000 ? '#6a8faf' : '#c9924a';
+    sCtx.globalAlpha = i===maxB ? 1 : 0.75;
+    sCtx.fillRect(x, h-bh, bw-1, bh);
+    x+=bw; if(x>w) break;
+  }
+  sCtx.globalAlpha=1;
+  const sr=audioCtx.sampleRate;
+  const rms=Math.sqrt(dataArr.reduce((s,v)=>s+(v/255)**2,0)/analyser.frequencyBinCount);
+  const db=rms>0?Math.round(20*Math.log10(rms)+90):0;
+  const cdb=Math.max(0,Math.min(100,db));
+  const peakHz=(maxB*sr)/analyser.fftSize;
+  document.getElementById('dbVal').textContent=cdb;
+  document.getElementById('dbPct').textContent=cdb+' dB';
+  document.getElementById('noiseMeter').style.width=cdb+'%';
+  document.getElementById('noiseMeter').style.background=cdb<50?'var(--green)':cdb<75?'var(--amber)':'var(--red)';
+  if(peakHz>20){
+    document.getElementById('freqVal').textContent=peakHz<1000?Math.round(peakHz):(peakHz/1000).toFixed(1)+'k';
+    const wl=SPEED/peakHz;
+    document.getElementById('waveVal').textContent=wl>=1?wl.toFixed(2):Math.round(wl*100);
+    document.getElementById('waveUnit').textContent=wl>=1?'m':'cm';
+  }
+  const h2=noiseHealth(cdb);
+  const hb=document.getElementById('noiseHealth');
+  hb.style.background=h2.bg;
+  document.getElementById('noiseHealthTitle').textContent=h2.title;
+  document.getElementById('noiseHealthDesc').textContent=h2.desc;
+  document.getElementById('noiseHealthIcon') && (document.getElementById('noiseHealthIcon').textContent=h2.icon);
+  document.getElementById('noiseBadge').textContent=cdb<50?'Low':cdb<75?'Moderate':'High';
+  document.getElementById('noiseBadge').style.background=cdb<50?'var(--green-light)':cdb<75?'var(--amber-light)':'var(--red-light)';
+  document.getElementById('noiseBadge').style.color=cdb<50?'var(--green)':cdb<75?'var(--amber)':'var(--red)';
+  document.getElementById('sumNoise').textContent=h2.title;
+  updateOverall();
+}
+
+document.getElementById('micBtn').addEventListener('click', async () => {
+  if(micRunning){
+    micRunning=false; cancelAnimationFrame(animFrame); audioCtx.close();
+    document.getElementById('micBtn').textContent='🎙️ Start Microphone';
+    document.getElementById('micBtn').className='mic-btn';
+    document.getElementById('dbVal').textContent=document.getElementById('freqVal').textContent=document.getElementById('waveVal').textContent='—';
+    document.getElementById('noiseBadge').textContent='Inactive';
+    document.getElementById('noiseBadge').style.background='var(--bg2)';
+    document.getElementById('noiseBadge').style.color='var(--text2)';
+    document.getElementById('noiseMeter').style.width='0%';
+    document.getElementById('noiseHealth').style.background='var(--bg2)';
+    document.getElementById('noiseHealthTitle').textContent='Start microphone to analyse';
+    document.getElementById('noiseHealthDesc').textContent='Press the button below to begin real-time noise detection using your device\'s microphone.';
+    document.getElementById('sumNoise').textContent='Start microphone to assess';
+    sCtx.clearRect(0,0,specCanvas.width,specCanvas.height);
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    audioCtx = new AudioContext();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize=2048; analyser.smoothingTimeConstant=0.8;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    dataArr=new Uint8Array(analyser.frequencyBinCount);
+    const dpr=devicePixelRatio||1;
+    specCanvas.width=specCanvas.offsetWidth*dpr;
+    specCanvas.height=specCanvas.offsetHeight*dpr;
+    sCtx.scale(dpr,dpr);
+    micRunning=true;
+    document.getElementById('micBtn').textContent='⏹️ Stop Microphone';
+    document.getElementById('micBtn').className='mic-btn active stop';
+    drawSpectrum();
+  } catch(e){ alert('Microphone access denied. Please allow microphone permission and try again.'); }
+});
+
+// ───── WEATHER ─────
+let weatherChartInst=null, wMode='temp';
+const wLabels=['6h ago','5h ago','4h ago','3h ago','2h ago','1h ago','Now'];
+
+async function fetchWeather() {
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${userLat}&longitude=${userLon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m&timezone=auto&forecast_days=1`);
+    const d = await r.json();
+    const c = d.current;
+    document.getElementById('tempVal').textContent=Math.round(c.temperature_2m);
+    document.getElementById('tempFeel').textContent='Feels '+Math.round(c.apparent_temperature)+'°C';
+    document.getElementById('humVal').textContent=Math.round(c.relative_humidity_2m);
+    document.getElementById('humDesc').textContent=c.relative_humidity_2m<30?'Dry':c.relative_humidity_2m<60?'Comfortable':'Humid';
+    const wIcons={0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',53:'🌦️',55:'🌧️',61:'🌧️',63:'🌧️',65:'🌧️',71:'🌨️',73:'🌨️',75:'❄️',80:'🌦️',81:'🌧️',82:'⛈️',95:'⛈️',99:'⛈️'};
+    const wDescs={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',48:'Icy fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',71:'Light snow',73:'Snow',75:'Heavy snow',80:'Showers',81:'Heavy showers',82:'Violent showers',95:'Thunderstorm',99:'Thunderstorm'};
+    document.getElementById('weatherIcon').textContent=wIcons[c.weather_code]||'🌤️';
+    document.getElementById('weatherDesc').textContent=wDescs[c.weather_code]||'Clear';
+    document.getElementById('windVal').textContent=Math.round(c.wind_speed_10m);
+    const dirs=['N','NE','E','SE','S','SW','W','NW'];
+    document.getElementById('windDir').textContent=dirs[Math.round(c.wind_direction_10m/45)%8];
+
+    const t=c.temperature_2m;
+    let wh={};
+    if(t>38) wh={icon:'🥵',title:'Extreme Heat — Health Risk',desc:'Risk of heat stroke. Stay hydrated, avoid outdoor exertion, and seek cool environments.',bg:'var(--red-light)'};
+    else if(t>32) wh={icon:'🌡️',title:'Hot Weather — Stay Hydrated',desc:'Drink plenty of water. Limit strenuous activity outdoors during peak hours.',bg:'var(--amber-light)'};
+    else if(t>22) wh={icon:'😊',title:'Comfortable Temperature',desc:'Ideal conditions for outdoor activities. Enjoy the pleasant weather!',bg:'var(--green-light)'};
+    else if(t>10) wh={icon:'🧥',title:'Cool Weather — Dress Warmly',desc:'Light jacket recommended. Good conditions but prepare for cooler periods.',bg:'var(--blue-light)'};
+    else wh={icon:'❄️',title:'Cold Weather — Bundle Up',desc:'Risk of hypothermia with prolonged exposure. Wear warm layers and limit time outdoors.',bg:'var(--blue-light)'};
+
+    document.getElementById('weatherHealth').style.background=wh.bg;
+    document.getElementById('weatherHealthIcon').textContent=wh.icon;
+    document.getElementById('weatherHealthTitle').textContent=wh.title;
+    document.getElementById('weatherHealthDesc').textContent=wh.desc;
+    document.getElementById('weatherBadge').textContent=wDescs[c.weather_code]||'Clear';
+    document.getElementById('weatherBadge').style.background='var(--blue-light)';
+    document.getElementById('weatherBadge').style.color='var(--blue)';
+    document.getElementById('sumWeather').textContent=wh.title;
+
+    const now=new Date();
+    const hi=d.hourly.time.findIndex(t=>new Date(t)>=now);
+    const tempData=d.hourly.temperature_2m.slice(Math.max(0,hi-6),hi+1);
+    const humData=d.hourly.relative_humidity_2m.slice(Math.max(0,hi-6),hi+1);
+    window._wTempData=tempData; window._wHumData=humData;
+    renderWeatherChart(wMode);
+
+    document.getElementById('weatherLoader').style.display='none';
+    document.getElementById('weatherContent').style.display='block';
+    updateOverall();
+  } catch(e){ document.getElementById('weatherLoader').innerHTML='⚠️ Could not load weather data. Check your connection.'; }
+}
+
+function renderWeatherChart(mode) {
+  const data=mode==='temp'?window._wTempData:window._wHumData;
+  const label=mode==='temp'?'Temperature (°C)':'Humidity (%)';
+  const color=mode==='temp'?'#c9924a':'#6a8faf';
+  const bg=mode==='temp'?'rgba(201,146,74,0.15)':'rgba(106,143,175,0.15)';
+  if(weatherChartInst) weatherChartInst.destroy();
+  weatherChartInst=new Chart(document.getElementById('weatherChart'),{
+    type:'line',
+    data:{labels:wLabels.slice(-data.length),datasets:[{label,data,borderColor:color,backgroundColor:bg,fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:color}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#a89f8c'}},y:{grid:{color:'rgba(120,110,90,0.1)'},ticks:{font:{size:10},color:'#a89f8c'}}}}
+  });
+}
+
+window.switchWeatherChart=function(mode){
+  wMode=mode;
+  document.querySelectorAll('.tab-row .tab').forEach(t=>t.classList.toggle('active',t.textContent.toLowerCase().includes(mode==='temp'?'temp':'hum')));
+  if(window._wTempData) renderWeatherChart(mode);
+};
+
+// ───── AQI ─────
+async function fetchAQI() {
+  try {
+    const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${userLat}&longitude=${userLon}&current=pm10,pm2_5,ozone,nitrogen_dioxide,european_aqi&timezone=auto`);
+    const d = await r.json();
+    const c = d.current;
+    const aqi=Math.round(c.european_aqi||0);
+    const pm25=Math.round(c.pm2_5||0);
+    const pm10=Math.round(c.pm10||0);
+    const o3=Math.round(c.ozone||0);
+    const no2=Math.round(c.nitrogen_dioxide||0);
+
+    document.getElementById('aqiNum').textContent=aqi;
+    document.getElementById('pm25').textContent=pm25;
+    document.getElementById('pm10').textContent=pm10;
+    document.getElementById('o3Val').textContent=o3;
+    document.getElementById('no2Val').textContent=no2;
+
+    let aqiInfo={};
+    if(aqi<=20) aqiInfo={status:'Good',desc:'Air quality is excellent. No health concerns.',icon:'🌿',color:'var(--green)',bg:'var(--green-light)',badge:'Good'};
+    else if(aqi<=40) aqiInfo={status:'Fair',desc:'Air quality is acceptable. Unusually sensitive people should consider reducing prolonged outdoor exertion.',icon:'💚',color:'var(--teal)',bg:'var(--teal-light)',badge:'Fair'};
+    else if(aqi<=60) aqiInfo={status:'Moderate',desc:'Sensitive groups may experience health effects. General public is less likely to be affected.',icon:'🟡',color:'var(--amber)',bg:'var(--amber-light)',badge:'Moderate'};
+    else if(aqi<=80) aqiInfo={status:'Poor',desc:'Health effects can be felt by sensitive groups. The general public may begin to experience effects.',icon:'🟠',color:'var(--amber)',bg:'var(--amber-light)',badge:'Poor'};
+    else if(aqi<=100) aqiInfo={status:'Very Poor',desc:'Health alert: everyone may experience serious health effects. Avoid outdoor activities.',icon:'🔴',color:'var(--red)',bg:'var(--red-light)',badge:'Very Poor'};
+    else aqiInfo={status:'Extremely Poor',desc:'Emergency health alert. Entire population likely to be affected. Stay indoors and use air purifiers.',icon:'🚨',color:'var(--red)',bg:'var(--red-light)',badge:'Hazardous'};
+
+    document.getElementById('aqiStatus').textContent=aqiInfo.status;
+    document.getElementById('aqiDesc').textContent=aqiInfo.desc;
+    document.getElementById('aqiCircle').style.borderColor=aqiInfo.color;
+    document.getElementById('aqiLbl').style.color=aqiInfo.color;
+    document.getElementById('aqiHealth').style.background=aqiInfo.bg;
+    document.getElementById('aqiHealthIcon').textContent=aqiInfo.icon;
+    document.getElementById('aqiHealthTitle').textContent=aqiInfo.status+' Air Quality';
+    document.getElementById('aqiHealthDesc').textContent=aqiInfo.desc;
+    document.getElementById('aqiBadge').textContent=aqiInfo.badge;
+    document.getElementById('aqiBadge').style.background=aqiInfo.bg;
+    document.getElementById('aqiBadge').style.color=aqiInfo.color;
+    document.getElementById('sumAqi').textContent=aqiInfo.status+' — '+aqiInfo.desc;
+
+    new Chart(document.getElementById('aqiChart'),{
+      type:'bar',
+      data:{
+        labels:['PM2.5','PM10','Ozone','NO₂'],
+        datasets:[{label:'μg/m³',data:[pm25,pm10,o3,no2],backgroundColor:['#6b9e7888','#6a8faf88','#c9924a88','#c96a6a88'],borderColor:['#6b9e78','#6a8faf','#c9924a','#c96a6a'],borderWidth:1.5,borderRadius:6}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:11},color:'#a89f8c'}},y:{grid:{color:'rgba(120,110,90,0.1)'},ticks:{font:{size:10},color:'#a89f8c'}}}}
+    });
+
+    document.getElementById('aqiLoader').style.display='none';
+    document.getElementById('aqiContent').style.display='block';
+    updateOverall();
+  } catch(e){ document.getElementById('aqiLoader').innerHTML='⚠️ Could not load AQI data. Check your connection.'; }
+}
+
+// ───── OVERALL SUMMARY ─────
+function updateOverall() {
+  const noise=document.getElementById('sumNoise').textContent;
+  const weather=document.getElementById('sumWeather').textContent;
+  const aqi=document.getElementById('sumAqi').textContent;
+  if(noise.includes('Start')||weather.includes('Loading')||aqi.includes('Loading')) return;
+  const bad=[noise,weather,aqi].filter(s=>s.toLowerCase().includes('danger')||s.toLowerCase().includes('extreme')||s.toLowerCase().includes('hazard')||s.toLowerCase().includes('very loud')||s.toLowerCase().includes('poor'));
+  const warn=[noise,weather,aqi].filter(s=>s.toLowerCase().includes('caution')||s.toLowerCase().includes('moderate')||s.toLowerCase().includes('hot')||s.toLowerCase().includes('loud'));
+  let overall='';
+  if(bad.length>0) overall='⚠️ High risk conditions detected. Take immediate precautions to protect your health.';
+  else if(warn.length>0) overall='🟡 Moderate environmental stress. Consider taking precautions, especially for sensitive individuals.';
+  else overall='✅ All environmental parameters are within safe ranges. Enjoy your day!';
+  document.getElementById('sumOverall').textContent=overall;
+}
+
+// Init
+fetchWeather();
+fetchAQI();
+</script>
+</body>
+</html>
